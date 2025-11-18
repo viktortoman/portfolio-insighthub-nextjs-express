@@ -1,0 +1,46 @@
+services:
+  # 1. Express API Backend (The LLM Gateway)
+  api-backend:
+    build:
+      context: ./api-backend
+      dockerfile: Dockerfile.dev
+    container_name: insighthub_api
+    ports:
+      - "${NODE_API_PORT}:3001"
+    volumes:
+      - ./api-backend:/app
+      - /app/node_modules
+    env_file:
+      - ./.env
+    environment:
+      NODE_API_PORT: 3001
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    networks:
+      - app-network
+    restart: always
+
+  # 2. Next.js Frontend App
+  app-frontend:
+    build:
+      context: ./app-frontend
+      dockerfile: Dockerfile.dev
+    container_name: insighthub_frontend
+    command: npm run dev
+    ports:
+      - "${NEXT_APP_PORT}:3000"
+    volumes:
+      - ./app-frontend:/app
+      - /app/node_modules
+    env_file:
+      - ./.env
+    environment:
+      WATCHPACK_POLLING: 'true'
+      CHOKIDAR_USEPOLLING: 'true'
+      # CRITICAL: Belső hálózati URL a backendhez
+      NEXT_PUBLIC_API_URL: http://api-backend:3001/api
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
